@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entraînement Clavier Romand (QWERTZ)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --ok: #16a34a;
+      --ok-soft: #dcfce7;
+      --err: #dc2626;
+      --err-soft: #fee2e2;
+      --border: #cbd5e1;
+      --key-bg: #f8fafc;
+      --key-active: #facc15;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .container { width: 100%; max-width: 960px; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 { font-size: 1.45rem; margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .levels { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+
+    .levels button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .levels button.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      text-align: center;
+    }
+
+    .instruction { font-size: 0.95rem; color: var(--muted); margin-bottom: 10px; }
+
+    .target-display {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 2px;
+      margin-bottom: 12px;
+    }
+
+    .char.done { color: var(--ok); }
+    .char.current { background: var(--key-active); color: #111827; border-radius: 5px; padding: 0 3px; }
+    .char.error { background: var(--err-soft); color: var(--err); border-radius: 5px; }
+
+    .feedback { min-height: 24px; font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; }
+    .feedback.ok { color: var(--ok); }
+    .feedback.err { color: var(--err); }
+
+    .hint {
+      font-size: 0.88rem;
+      background: var(--primary-soft);
+      color: #1e40af;
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-top: 4px;
+    }
+
+    .progress-bar { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 14px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.25s ease; }
+
+    .keyboard {
+      background: #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .kb-row { display: flex; gap: 6px; justify-content: center; }
+
+    .key {
+      background: var(--key-bg);
+      border: 1px solid #cbd5e1;
+      border-bottom: 3px solid #94a3b8;
+      border-radius: 7px;
+      height: 46px;
+      min-width: 46px;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      transition: 0.1s;
+    }
+
+    .key .sub { font-size: 0.65rem; color: var(--muted); font-weight: 500; }
+    .key.wide { flex: 1.5; max-width: 90px; }
+    .key.xwide { flex: 2.2; max-width: 120px; }
+    .key.space { flex: 5; max-width: 340px; }
+
+    .key.target {
+      background: var(--key-active);
+      border-color: #ca8a04;
+      border-bottom-color: #a16207;
+      color: #111827;
+      transform: translateY(-1px);
+    }
+
+    .key.mod-target { background: var(--primary-soft); border-color: var(--primary); color: #1e40af; }
+
+    .actions { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+
+    .btn {
+      background: var(--text);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+    @media (max-width: 720px) {
+      .key { min-width: 28px; height: 38px; font-size: 0.72rem; }
+      .target-display { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Entraînement Clavier Romand (QWERTZ)</h1>
+      <div class="stats">
+        <span class="badge">XP : <span id="xp">0</span></span>
+        <span class="badge">Précision : <span id="acc">100</span>%</span>
+        <span class="badge">Temps : <span id="timer">0</span>s</span>
+      </div>
+    </header>
+
+    <div class="levels" id="levels">
+      <button data-level="0" class="active">1. Touches spéciales</button>
+      <button data-level="1">2. Mots & bureautique</button>
+      <button data-level="2">3. Phrases pro</button>
+      <button data-level="3">4. Raccourcis Ctrl</button>
+    </div>
+
+    <div class="panel">
+      <div class="instruction" id="instruction">Tape la touche surlignée en jaune sur ton clavier.</div>
+      <div class="target-display" id="targetDisplay"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="hint" id="hint" style="display:none;"></div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="actions">
+        <button class="btn secondary" id="btnReset">Recommencer le niveau</button>
+        <button class="btn" id="btnNext" style="display:none;">Passer à la suite →</button>
+      </div>
+    </div>
+
+    <div class="keyboard" id="keyboard"></div>
+  </div>
+
+  <script>
+    const LEVELS = [
+      {
+        name: "Touches spéciales",
+        type: "typing",
+        instruction: "Tape les caractères typiques du clavier romand.",
+        items: ["é", "è", "à", "ç", "@", "ü", "ö", "ä", "éèà", "ça@", "àé", "où"]
+      },
+      {
+        name: "Mots & bureautique",
+        type: "typing",
+        instruction: "Recopie chaque mot avec les bons accents.",
+        items: ["élève", "prénom", "adresse", "résumé", "répondre", "pièce", "dossier", "fichier", "fribourg", "numéro"]
+      },
+      {
+        name: "Phrases pro",
+        type: "typing",
+        instruction: "Recopie la phrase avec la ponctuation et les majuscules.",
+        items: [
+          "Bonjour Madame,",
+          "Veuillez trouver ci-joint mon CV.",
+          "Merci pour votre réponse.",
+          "Mon e-mail : test@exemple.ch"
+        ]
+      },
+      {
+        name: "Raccourcis Ctrl",
+        type: "shortcut",
+        instruction: "Exécute le raccourci demandé sur ton clavier.",
+        items: [
+          { label: "Copier", key: "c", display: "Ctrl + C" },
+          { label: "Coller", key: "v", display: "Ctrl + V" },
+          { label: "Annuler", key: "z", display: "Ctrl + Z" },
+          { label: "Enregistrer", key: "s", display: "Ctrl + S" },
+          { label: "Tout sélectionner", key: "a", display: "Ctrl + A" }
+        ]
+      }
+    ];
+
+    const KB_LAYOUT = [
+      [
+        { main: "§", shift: "°" }, { main: "1", shift: "+" }, { main: "2", shift: "\"", alt: "@" },
+        { main: "3", shift: "*", alt: "#" }, { main: "4", shift: "ç" }, { main: "5", shift: "%" },
+        { main: "6", shift: "&" }, { main: "7", shift: "/" }, { main: "8", shift: "(" },
+        { main: "9", shift: ")" }, { main: "0", shift: "=" }, { main: "'", shift: "?" },
+        { main: "^", shift: "`" }
+      ],
+      [
+        { main: "q" }, { main: "w" }, { main: "e", alt: "€" }, { main: "r" }, { main: "t" },
+        { main: "z" }, { main: "u" }, { main: "i" }, { main: "o" }, { main: "p" },
+        { main: "è", shift: "ü" }, { main: "¨", shift: "!" }
+      ],
+      [
+        { main: "a" }, { main: "s" }, { main: "d" }, { main: "f" }, { main: "g" },
+        { main: "h" }, { main: "j" }, { main: "k" }, { main: "l" },
+        { main: "é", shift: "ö" }, { main: "à", shift: "ä" }, { main: "$", shift: "£" }
+      ],
+      [
+        { main: "Shift", cls: "xwide", code: "shift" },
+        { main: "<", shift: ">" }, { main: "y" }, { main: "x" }, { main: "c" },
+        { main: "v" }, { main: "b" }, { main: "n" }, { main: "m" },
+        { main: ",", shift: ";" }, { main: ".", shift: ":" }, { main: "-", shift: "_" },
+        { main: "Shift", cls: "xwide", code: "shift" }
+      ],
+      [
+        { main: "Ctrl", cls: "wide", code: "ctrl" },
+        { main: "Espace", cls: "space", code: " " },
+        { main: "AltGr", cls: "wide", code: "altgr" }
+      ]
+    ];
+
+    let levelIdx = 0;
+    let itemIdx = 0;
+    let charIdx = 0;
+    let xp = 0;
+    let totalPresses = 0;
+    let goodPresses = 0;
+    let seconds = 0;
+    let timerId = null;
+
+    const elXp = document.getElementById("xp");
+    const elAcc = document.getElementById("acc");
+    const elTimer = document.getElementById("timer");
+    const elInst = document.getElementById("instruction");
+    const elTarget = document.getElementById("targetDisplay");
+    const elFeedback = document.getElementById("feedback");
+    const elHint = document.getElementById("hint");
+    const elProgress = document.getElementById("progressFill");
+    const elKeyboard = document.getElementById("keyboard");
+    const elBtnNext = document.getElementById("btnNext");
+
+    function startTimer() {
+      if (timerId) return;
+      timerId = setInterval(() => {
+        seconds++;
+        elTimer.textContent = seconds;
+      }, 1000);
+    }
+
+    function buildKeyboard() {
+      elKeyboard.innerHTML = "";
+      KB_LAYOUT.forEach(row => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "kb-row";
+        row.forEach(k => {
+          const d = document.createElement("div");
+          d.className = "key" + (k.cls ? " " + k.cls : "");
+          d.dataset.main = (k.code || k.main).toLowerCase();
+          if (k.shift) d.dataset.shift = k.shift.toLowerCase();
+          if (k.alt) d.dataset.alt = k.alt.toLowerCase();
+
+          const top = k.shift ? `<span class="sub">${k.shift}${k.alt ? " " + k.alt : ""}</span>` : (k.alt ? `<span class="sub">${k.alt}</span>` : "");
+          d.innerHTML = `${top}<span>${k.main.length === 1 ? k.main.toUpperCase() : k.main}</span>`;
+          rowDiv.appendChild(d);
+        });
+        elKeyboard.appendChild(rowDiv);
+      });
+    }
+
+    function clearHighlights() {
+      document.querySelectorAll(".key").forEach(k => k.classList.remove("target", "mod-target"));
+    }
+
+    function highlightForChar(ch) {
+      clearHighlights();
+      elHint.style.display = "none";
+      if (!ch) return;
+
+      const lower = ch.toLowerCase();
+      if (ch === " ") {
+        document.querySelector(`.key[data-main=" "]`)?.classList.add("target");
+        return;
+      }
+
+      const mainKey = document.querySelector(`.key[data-main="${CSS.escape(lower)}"]`);
+      if (mainKey) {
+        mainKey.classList.add("target");
+        if (ch !== lower && /[A-ZÀÉÈÜÖÄ]/.test(ch)) {
+          document.querySelectorAll(`.key[data-main="shift"]`).forEach(s => s.classList.add("mod-target"));
+          elHint.textContent = "Astuce : maintiens Shift (⇧) + " + ch;
+          elHint.style.display = "inline-block";
+        }
+        return;
+      }
+
+      const shiftKey = document.querySelector(`.key[data-shift="${CSS.escape(lower)}"]`);
+      if (shiftKey) {
+        shiftKey.classList.add("target");
+        document.querySelectorAll(`.key[data-main="shift"]`).forEach(s => s.classList.add("mod-target"));
+        elHint.textContent = "Astuce : maintiens Shift (⇧) pour obtenir « " + ch + " »";
+        elHint.style.display = "inline-block";
+        return;
+      }
+
+      const altKey = document.querySelector(`.key[data-alt="${CSS.escape(lower)}"]`);
+      if (altKey) {
+        altKey.classList.add("target");
+        document.querySelectorAll(`.key[data-main="altgr"]`).forEach(s => s.classList.add("mod-target"));
+        elHint.textContent = "Astuce : maintiens AltGr + " + altKey.dataset.main.toUpperCase() + " pour « " + ch + " »";
+        elHint.style.display = "inline-block";
+      }
+    }
+
+    function render() {
+      const level = LEVELS[levelIdx];
+      elInst.textContent = level.instruction;
+      elProgress.style.width = ((itemIdx / level.items.length) * 100) + "%";
+      elBtnNext.style.display = "none";
+
+      if (itemIdx >= level.items.length) {
+        elTarget.innerHTML = "✅ Niveau terminé ! Bravo !";
+        elFeedback.textContent = "Tu peux choisir un autre niveau ci-dessus.";
+        elFeedback.className = "feedback ok";
+        clearHighlights();
+        elHint.style.display = "none";
+        elProgress.style.width = "100%";
+        if (levelIdx < LEVELS.length - 1) elBtnNext.style.display = "inline-block";
+        return;
+      }
+
+      if (level.type === "shortcut") {
+        const sc = level.items[itemIdx];
+        elTarget.innerHTML = `<span>${sc.label} : <strong>${sc.display}</strong></span>`;
+        clearHighlights();
+        document.querySelectorAll(`.key[data-main="ctrl"]`).forEach(s => s.classList.add("mod-target"));
+        document.querySelector(`.key[data-main="${sc.key}"]`)?.classList.add("target");
+        elHint.textContent = `Maintiens Ctrl puis appuie sur ${sc.key.toUpperCase()}`;
+        elHint.style.display = "inline-block";
+        return;
+      }
+
+      const word = level.items[itemIdx];
+      elTarget.innerHTML = word.split("").map((ch, i) => {
+        const disp = ch === " " ? "&nbsp;" : ch;
+        if (i < charIdx) return `<span class="char done">${disp}</span>`;
+        if (i === charIdx) return `<span class="char current">${disp}</span>`;
+        return `<span class="char">${disp}</span>`;
+      }).join("");
+
+      highlightForChar(word[charIdx]);
+    }
+
+    function updateStats(isGood) {
+      totalPresses++;
+      if (isGood) {
+        goodPresses++;
+        xp += 10;
+      }
+      elXp.textContent = xp;
+      elAcc.textContent = Math.round((goodPresses / totalPresses) * 100);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const level = LEVELS[levelIdx];
+      if (itemIdx >= level.items.length) return;
+      if (["Shift", "Control", "Alt", "AltGraph", "CapsLock", "Meta"].includes(e.key)) return;
+
+      startTimer();
+
+      if (level.type === "shortcut") {
+        const sc = level.items[itemIdx];
+        if (e.ctrlKey && e.key.toLowerCase() === sc.key) {
+          e.preventDefault();
+          updateStats(true);
+          elFeedback.textContent = `Bravo ! ${sc.display} (${sc.label})`;
+          elFeedback.className = "feedback ok";
+          itemIdx++;
+          render();
+        } else {
+          updateStats(false);
+          elFeedback.textContent = `Essaie encore : ${sc.display}`;
+          elFeedback.className = "feedback err";
+        }
+        return;
+      }
+
+      const expected = level.items[itemIdx][charIdx];
+      if (e.key === expected) {
+        e.preventDefault();
+        updateStats(true);
+        elFeedback.textContent = "Bien !";
+        elFeedback.className = "feedback ok";
+        charIdx++;
+        if (charIdx >= level.items[itemIdx].length) {
+          itemIdx++;
+          charIdx = 0;
+        }
+        render();
+      } else {
+        updateStats(false);
+        elFeedback.textContent = `Presque ! Attendu : « ${expected === " " ? "Espace" : expected} »`;
+        elFeedback.className = "feedback err";
+        const cur = elTarget.querySelector(".char.current");
+        if (cur) {
+          cur.classList.add("error");
+          setTimeout(() => cur.classList.remove("error"), 250);
+        }
+      }
+    });
+
+    document.querySelectorAll("#levels button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#levels button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        levelIdx = parseInt(btn.dataset.level, 10);
+        itemIdx = 0;
+        charIdx = 0;
+        elFeedback.textContent = "";
+        render();
+      });
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      itemIdx = 0;
+      charIdx = 0;
+      elFeedback.textContent = "";
+      render();
+    });
+
+    elBtnNext.addEventListener("click", () => {
+      if (levelIdx < LEVELS.length - 1) {
+        levelIdx++;
+        document.querySelectorAll("#levels button").forEach(b => {
+          b.classList.toggle("active", parseInt(b.dataset.level, 10) === levelIdx);
+        });
+        itemIdx = 0;
+        charIdx = 0;
+        elFeedback.textContent = "";
+        render();
+      }
+    });
+
+    buildKeyboard();
+    render();
+  </script>
+</body>
+</html>
